@@ -16,6 +16,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Optional;
 
+
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -413,6 +415,15 @@ class StationRegistryTest {
         assertEquals(124, station.distanceFromGomelKm());
     }
 
+       @Test
+    @DisplayName("Справочник содержит станцию Буда-Кошелёвская с корректными атрибутами")
+    void containsBudaKoshelevo() {
+        Station station = station("Буда-Кошелёвская");
+        assertEquals(Line.GOMEL_ZHLOBIN, station.line());
+        assertEquals(StationType.INTERMEDIATE, station.type());
+        assertEquals(45, station.distanceFromGomelKm());
+    }
+
     // ==================== Дополнительные тесты для метода toMarkdownTable (Issue #32) ====================
 
     @Test
@@ -458,16 +469,96 @@ class StationRegistryTest {
         assertEquals("| Станция Новая | GOMEL_KALINKOVICHI | PASSENGER | 30 |", lines.get(2));
     }
 
-   @Test
-    void shouldContainMozyrStation() {
+    @Test
+    @DisplayName("withinRadius: возвращает станции в пределах заданного радиуса")
+    void withinRadiusReturnsStationsWithinRadius() {
         StationRegistry registry = new StationRegistry();
-        Optional<Station> mozyr = registry.findByName("Мозырь");
-    
-        assertTrue(mozyr.isPresent(), "Станция Мозырь должна присутствовать в справочнике");
-            assertEquals(Line.GOMEL_KALINKOVICHI, mozyr.get().line(), "Направление станции Мозырь");
-        assertEquals(StationType.DIVISIONAL, mozyr.get().type(), "Тип станции Мозырь");
-        assertEquals(133, mozyr.get().distanceFromGomelKm(), "Расстояние от Гомеля до Мозыря");
+
+        List<Station> result = registry.withinRadius(50);
+
+        assertTrue(result.stream()
+                .allMatch(station -> station.distanceFromGomelKm() <= 50));
+        assertTrue(result.stream()
+                .anyMatch(station -> station.name().equals("Буда-Кошелёвская")));
     }
-   
+
+    @Test
+    @DisplayName("withinRadius: включает станции на границе радиуса")
+    void withinRadiusIncludesStationAtBoundary() {
+        StationRegistry registry = new StationRegistry();
+
+        List<Station> result = registry.withinRadius(45);
+
+        assertTrue(result.stream()
+                .anyMatch(station -> station.name().equals("Буда-Кошелёвская")));
+    }
+
+    @Test
+    @DisplayName("withinRadius: возвращает только станцию Гомель при нулевом радиусе")
+    void withinRadiusWithZeroReturnsGomelStation() {
+        StationRegistry registry = new StationRegistry();
+
+        List<Station> result = registry.withinRadius(0);
+
+        assertEquals(1, result.size());
+        assertEquals("Гомель-Пассажирский", result.get(0).name());
+    }
+
+    @Test
+    @DisplayName("withinRadius: выбрасывает исключение при отрицательном радиусе")
+    void withinRadiusThrowsExceptionForNegativeRadius() {
+        StationRegistry registry = new StationRegistry();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> registry.withinRadius(-1));
+    }
+
+    @Test
+    @DisplayName("findByType возвращает станции заданного типа")
+    void findByTypeReturnsStationsOfGivenType() {
+        List<Station> result = registry.findByType(StationType.PASSENGER);
+        assertTrue(result.stream().allMatch(s -> s.type() == StationType.PASSENGER));
+        assertTrue(result.stream().anyMatch(s -> s.name().equals("Гомель-Пассажирский")));
+    }
+
+    @Test
+    @DisplayName("findByType возвращает пустой список, если станций такого типа нет")
+    void findByTypeReturnsEmptyListForAbsentType() {
+        StationRegistry emptyRegistry = new StationRegistry(List.of());
+        assertTrue(emptyRegistry.findByType(StationType.FREIGHT).isEmpty());
+    }
+
+    @Test
+    @DisplayName("findByType выбрасывает исключение при передаче null")
+    void findByTypeThrowsExceptionForNull() {
+        assertThrows(IllegalArgumentException.class, () -> registry.findByType(null));
+    }
+
+    @Test
+    @DisplayName("Справочник содержит станцию Носовичи с корректными атрибутами")
+    void containsNosovichi() {
+        Station nosovichi = station("Носовичи");
+        assertEquals(Line.GOMEL_BAKHMACH, nosovichi.line());
+        assertEquals(StationType.INTERMEDIATE, nosovichi.type());
+        assertEquals(26, nosovichi.distanceFromGomelKm());
+    }
+
+    @Test
+    @DisplayName("Справочник содержит станцию Хойники с корректными атрибутами")
+    void containsKhoiniki() {
+        Station khoiniki = station("Хойники");
+        assertEquals(Line.VASILEVICHI_KHOYNIKI, khoiniki.line());
+        assertEquals(StationType.INTERMEDIATE, khoiniki.type());
+        assertEquals(130, khoiniki.distanceFromGomelKm());
+    }
+
+    @Test
+    @DisplayName("Справочник содержит станцию Мозырь с корректными атрибутами")
+    void containsMozyr() {
+        Station mozyr = station("Мозырь");
+        assertEquals(Line.GOMEL_KALINKOVICHI, mozyr.line());
+        assertEquals(StationType.DIVISIONAL, mozyr.type());
+        assertEquals(133, mozyr.distanceFromGomelKm());
+    }
     // тесты новых станций и методов добавляются в конец класса
 }

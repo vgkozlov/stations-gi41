@@ -24,6 +24,9 @@ public final class StationRegistry {
                 new Station("Словечно", Line.GOMEL_KALINKOVICHI, StationType.INTERMEDIATE, 194),
                 new Station("Гомель-Сортировочный", Line.GOMEL_ZHLOBIN, StationType.MARSHALLING, 6),
                 new Station("Светлогорск-на-Березине", Line.ZHLOBIN_KALINKOVICHI, StationType.INTERMEDIATE, 124),
+                new Station("Буда-Кошелёвская", Line.GOMEL_ZHLOBIN, StationType.INTERMEDIATE, 45),
+                new Station("Носовичи", Line.GOMEL_BAKHMACH, StationType.INTERMEDIATE, 26),
+                new Station("Хойники", Line.VASILEVICHI_KHOYNIKI, StationType.INTERMEDIATE, 130),
                 new Station("Мозырь", Line.GOMEL_KALINKOVICHI, StationType.DIVISIONAL, 133)
                 // новые станции добавляются в конец списка
         );
@@ -79,7 +82,7 @@ public final class StationRegistry {
                 .filter(station -> station.name().equalsIgnoreCase(normalizedName))
                 .findFirst();
     }
-    
+
     /**
      * Возвращает наименования станций с заданным префиксом без учёта регистра,
      * в алфавитном порядке.
@@ -136,6 +139,35 @@ public final class StationRegistry {
         }
         return stations.stream()
                 .filter(station -> station.line() == line)
+                .toList();
+    }
+
+    /**
+     * Возвращает станции, расположенные на расстоянии не более maxKm
+     * километров от Гомеля.
+     *
+     * @throws IllegalArgumentException если maxKm отрицательный
+     */
+    public List<Station> withinRadius(int maxKm) {
+        if (maxKm < 0) {
+            throw new IllegalArgumentException("Радиус не может быть отрицательным");
+        }
+
+        return stations.stream()
+                .filter(station -> station.distanceFromGomelKm() <= maxKm)
+                .toList();
+    }
+    /**
+     * Возвращает станции заданного типа.
+     *
+     * @throws IllegalArgumentException если {@code type} равен {@code null}
+     */
+    public List<Station> findByType(StationType type) {
+        if (type == null) {
+            throw new IllegalArgumentException("Тип не задан");
+        }
+        return stations.stream()
+                .filter(station -> station.type() == type)
                 .toList();
     }
 
