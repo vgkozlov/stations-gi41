@@ -553,4 +553,57 @@ class StationRegistryTest {
     }
 
     // тесты новых станций и методов добавляются в конец класса
+    @Test
+    @DisplayName("countByLine объединяет станции разных типов на одном направлении")
+    void countByLineCombinesDifferentTypesOnSameLine() {
+        StationRegistry sample = new StationRegistry(List.of(
+                new Station("Станция 1", Line.GOMEL_KALINKOVICHI, StationType.PASSENGER, 10),
+                new Station("Станция 2", Line.GOMEL_KALINKOVICHI, StationType.FREIGHT, 20),
+                new Station("Станция 3", Line.GOMEL_KALINKOVICHI, StationType.DIVISIONAL, 30)
+        ));
+
+        Map<Line, Long> counts = sample.countByLine();
+
+        assertEquals(1, counts.size());
+        assertEquals(3L, counts.get(Line.GOMEL_KALINKOVICHI));
+    }
+
+    @Test
+    @DisplayName("countByLine учитывает каждое направление при наличии станций на всех линиях")
+    void countByLineIncludesEveryLineWhenAllPresent() {
+        List<Station> stations = List.of(Line.values()).stream()
+                .map(line -> new Station("Станция-" + line.name(), line, StationType.INTERMEDIATE, 10))
+                .toList();
+        StationRegistry sample = new StationRegistry(stations);
+
+        Map<Line, Long> counts = sample.countByLine();
+
+        assertEquals(Line.values().length, counts.size());
+        for (Line line : Line.values()) {
+            assertEquals(1L, counts.get(line));
+        }
+    }
+
+    @Test
+    @DisplayName("countByLine возвращает положительные счётчики и одинаковый результат при повторном вызове")
+    void countByLineReturnsConsistentPositiveCountsAcrossLines() {
+        StationRegistry sample = new StationRegistry(List.of(
+                new Station("А1", Line.GOMEL_ZHLOBIN, StationType.PASSENGER, 5),
+                new Station("А2", Line.GOMEL_ZHLOBIN, StationType.INTERMEDIATE, 15),
+                new Station("А3", Line.GOMEL_ZHLOBIN, StationType.FREIGHT, 25),
+                new Station("Б1", Line.GOMEL_BAKHMACH, StationType.PASSENGER, 10),
+                new Station("Б2", Line.GOMEL_BAKHMACH, StationType.INTERMEDIATE, 20),
+                new Station("В1", Line.GOMEL_BRYANSK, StationType.DIVISIONAL, 30)
+        ));
+
+        Map<Line, Long> firstCall = sample.countByLine();
+        Map<Line, Long> secondCall = sample.countByLine();
+
+        assertEquals(3, firstCall.size());
+        assertEquals(3L, firstCall.get(Line.GOMEL_ZHLOBIN));
+        assertEquals(2L, firstCall.get(Line.GOMEL_BAKHMACH));
+        assertEquals(1L, firstCall.get(Line.GOMEL_BRYANSK));
+        assertTrue(firstCall.values().stream().allMatch(count -> count > 0));
+        assertEquals(firstCall, secondCall);
+    }
 }
