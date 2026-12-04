@@ -558,7 +558,7 @@ class StationRegistryTest {
         Station mozyr = station("Мозырь");
         assertEquals(Line.GOMEL_KALINKOVICHI, mozyr.line());
         assertEquals(StationType.DIVISIONAL, mozyr.type());
-        assertEquals(133, mozyr.distanceFromGomelKm());
+        assertEquals(148, mozyr.distanceFromGomelKm());
     }
     // тесты новых станций и методов добавляются в конец класса
 }
