@@ -552,6 +552,14 @@ class StationRegistryTest {
         assertEquals(130, khoiniki.distanceFromGomelKm());
     }
 
+    @Test
+    @DisplayName("Справочник содержит станцию Мозырь с корректными атрибутами")
+    void containsMozyr() {
+        Station mozyr = station("Мозырь");
+        assertEquals(Line.GOMEL_KALINKOVICHI, mozyr.line());
+        assertEquals(StationType.DIVISIONAL, mozyr.type());
+        assertEquals(148, mozyr.distanceFromGomelKm());
+    }
     // тесты новых станций и методов добавляются в конец класса
     @Test
     @DisplayName("countByLine объединяет станции разных типов на одном направлении")
