@@ -614,4 +614,27 @@ class StationRegistryTest {
         assertTrue(firstCall.values().stream().allMatch(count -> count > 0));
         assertEquals(firstCall, secondCall);
     }
+
+    @Test
+    @DisplayName("findByLine на справочнике сохраняет порядок станций направления")
+    void findByLineKeepsRegistryOrder() {
+        List<Station> expected = registry.all().stream()
+                .filter(station -> station.line() == Line.GOMEL_ZHLOBIN)
+                .toList();
+        assertEquals(expected, registry.findByLine(Line.GOMEL_ZHLOBIN));
+    }
+
+    @Test
+    @DisplayName("findByLine на справочнике даёт пустой список, если на направлении нет станций")
+    void findByLineIsEmptyForUnusedLine() {
+        assertTrue(registry.findByLine(Line.GOMEL_BRYANSK).isEmpty());
+    }
+
+    @Test
+    @DisplayName("findByLine сообщает, что направление не задано")
+    void findByLineNamesTheMissingArgument() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> registry.findByLine(null));
+        assertTrue(exception.getMessage().contains("Направление"));
+    }
 }
