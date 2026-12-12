@@ -27,7 +27,8 @@ public final class StationRegistry {
                 new Station("Буда-Кошелёвская", Line.GOMEL_ZHLOBIN, StationType.INTERMEDIATE, 45),
                 new Station("Носовичи", Line.GOMEL_BAKHMACH, StationType.INTERMEDIATE, 26),
                 new Station("Хойники", Line.VASILEVICHI_KHOYNIKI, StationType.INTERMEDIATE, 130),
-                new Station("Мозырь", Line.GOMEL_KALINKOVICHI, StationType.DIVISIONAL, 148)
+                new Station("Мозырь", Line.GOMEL_KALINKOVICHI, StationType.DIVISIONAL, 148),
+                new Station("Жлобин", Line.GOMEL_ZHLOBIN, StationType.DIVISIONAL, 86)
                 // новые станции добавляются в конец списка
         );
     }

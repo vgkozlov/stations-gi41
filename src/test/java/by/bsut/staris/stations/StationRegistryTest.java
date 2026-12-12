@@ -614,4 +614,13 @@ class StationRegistryTest {
         assertTrue(firstCall.values().stream().allMatch(count -> count > 0));
         assertEquals(firstCall, secondCall);
     }
+
+    @Test
+    @DisplayName("Справочник содержит станцию Жлобин с корректными атрибутами")
+    void containsZhlobin() {
+        Station station = station("Жлобин");
+        assertEquals(Line.GOMEL_ZHLOBIN, station.line());
+        assertEquals(StationType.DIVISIONAL, station.type());
+        assertEquals(86, station.distanceFromGomelKm());
+    }
 }
