@@ -616,6 +616,15 @@ class StationRegistryTest {
     }
 
     @Test
+    @DisplayName("Справочник содержит станцию Жлобин с корректными атрибутами")
+    void containsZhlobin() {
+        Station station = station("Жлобин");
+        assertEquals(Line.GOMEL_ZHLOBIN, station.line());
+        assertEquals(StationType.DIVISIONAL, station.type());
+        assertEquals(86, station.distanceFromGomelKm());
+    }
+
+    @Test
     @DisplayName("findByLine на справочнике сохраняет порядок станций направления")
     void findByLineKeepsRegistryOrder() {
         List<Station> expected = registry.all().stream()
