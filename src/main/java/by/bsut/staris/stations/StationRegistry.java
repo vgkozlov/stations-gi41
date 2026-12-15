@@ -28,7 +28,8 @@ public final class StationRegistry {
                 new Station("Носовичи", Line.GOMEL_BAKHMACH, StationType.INTERMEDIATE, 26),
                 new Station("Хойники", Line.VASILEVICHI_KHOYNIKI, StationType.INTERMEDIATE, 130),
                 new Station("Мозырь", Line.GOMEL_KALINKOVICHI, StationType.DIVISIONAL, 148),
-                new Station("Жлобин", Line.GOMEL_ZHLOBIN, StationType.DIVISIONAL, 86)
+                new Station("Жлобин", Line.GOMEL_ZHLOBIN, StationType.DIVISIONAL, 86),
+                new Station("Добруш", Line.GOMEL_BRYANSK, StationType.INTERMEDIATE, 25)
                 // новые станции добавляются в конец списка
         );
     }
@@ -169,6 +170,17 @@ public final class StationRegistry {
         }
         return stations.stream()
                 .filter(station -> station.type() == type)
+                .toList();
+    }
+
+    /**
+     * Возвращает станции, отсортированные по расстоянию от Гомеля,
+     * при равенстве расстояния — по наименованию.
+     */
+    public List<Station> sortedByDistance() {
+        return stations.stream()
+                .sorted(Comparator.comparingInt(Station::distanceFromGomelKm)
+                        .thenComparing(Station::name))
                 .toList();
     }
 
