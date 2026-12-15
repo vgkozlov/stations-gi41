@@ -72,6 +72,7 @@ class StationRegistryTest {
             "Станция Гомель-Сортировочный должна присутствовать в справочнике"
     );
 }
+    @Test
     @DisplayName("Справочник содержит станцию Демехи с корректными атрибутами")
     void containsDemekhi() {
         Station demekhi = station("Демехи");
@@ -634,9 +635,9 @@ class StationRegistryTest {
     }
 
     @Test
-    @DisplayName("findByLine на справочнике даёт пустой список, если на направлении нет станций")
-    void findByLineIsEmptyForUnusedLine() {
-        assertTrue(registry.findByLine(Line.GOMEL_BRYANSK).isEmpty());
+    @DisplayName("findByLine на справочнике возвращает станции направления GOMEL_BRYANSK")
+    void findByLineReturnsStationsForBryanskLine() {
+        assertFalse(registry.findByLine(Line.GOMEL_BRYANSK).isEmpty());
     }
 
     @Test
@@ -645,5 +646,14 @@ class StationRegistryTest {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> registry.findByLine(null));
         assertTrue(exception.getMessage().contains("Направление"));
+    }
+
+    @Test
+    @DisplayName("Справочник содержит станцию Добруш с корректными атрибутами")
+    void containsDobrush() {
+        Station station = station("Добруш");
+        assertEquals(Line.GOMEL_BRYANSK, station.line());
+        assertEquals(StationType.INTERMEDIATE, station.type());
+        assertEquals(25, station.distanceFromGomelKm());
     }
 }
