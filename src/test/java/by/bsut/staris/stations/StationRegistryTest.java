@@ -656,4 +656,32 @@ class StationRegistryTest {
         assertEquals(StationType.INTERMEDIATE, station.type());
         assertEquals(25, station.distanceFromGomelKm());
     }
+
+    @Test
+    @DisplayName("sortedByDistance: возвращает станции по возрастанию расстояния")
+    void sortedByDistanceReturnsStationsAscending() {
+        List<Station> sorted = registry.sortedByDistance();
+        for (int i = 1; i < sorted.size(); i++) {
+            assertTrue(sorted.get(i - 1).distanceFromGomelKm() <= sorted.get(i).distanceFromGomelKm());
+        }
+    }
+
+    @Test
+    @DisplayName("sortedByDistance: при равном расстоянии сортирует по наименованию")
+    void sortedByDistanceSortsByNameWhenDistanceEqual() {
+        StationRegistry sample = new StationRegistry(List.of(
+                new Station("Яблочная", Line.GOMEL_ZHLOBIN, StationType.INTERMEDIATE, 10),
+                new Station("Абрикосовая", Line.GOMEL_ZHLOBIN, StationType.INTERMEDIATE, 10)
+        ));
+        List<Station> sorted = sample.sortedByDistance();
+        assertEquals("Абрикосовая", sorted.get(0).name());
+        assertEquals("Яблочная", sorted.get(1).name());
+    }
+
+    @Test
+    @DisplayName("sortedByDistance: пустой справочник возвращает пустой список")
+    void sortedByDistanceReturnsEmptyListForEmptyRegistry() {
+        StationRegistry emptyRegistry = new StationRegistry(List.of());
+        assertTrue(emptyRegistry.sortedByDistance().isEmpty());
+    }
 }
