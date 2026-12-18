@@ -656,4 +656,64 @@ class StationRegistryTest {
         assertEquals(StationType.INTERMEDIATE, station.type());
         assertEquals(25, station.distanceFromGomelKm());
     }
+
+    // блок тестов метода M2 (Issue #34): метод уже реализован в main, набор тестов расширен
+
+    @Test
+    @DisplayName("findByType для каждого типа возвращает станции этого типа в порядке справочника")
+    void findByTypeMatchesFilteringForEveryType() {
+        for (StationType type : StationType.values()) {
+            List<Station> expected = registry.all().stream()
+                    .filter(station -> station.type() == type)
+                    .toList();
+            assertEquals(expected, registry.findByType(type));
+        }
+    }
+
+    @Test
+    @DisplayName("findByType фильтрует изолированный справочник и сохраняет порядок станций")
+    void findByTypeFiltersMixedRegistryInOriginalOrder() {
+        Station freightFirst = new Station("Грузовая 1", Line.GOMEL_ZHLOBIN, StationType.FREIGHT, 10);
+        Station passenger = new Station("Пассажирская", Line.GOMEL_ZHLOBIN, StationType.PASSENGER, 20);
+        Station freightSecond = new Station("Грузовая 2", Line.GOMEL_BAKHMACH, StationType.FREIGHT, 30);
+        Station marshalling = new Station("Сортировочная", Line.GOMEL_BRYANSK, StationType.MARSHALLING, 40);
+        StationRegistry sample = new StationRegistry(
+                List.of(freightFirst, passenger, freightSecond, marshalling));
+
+        assertEquals(List.of(freightFirst, freightSecond), sample.findByType(StationType.FREIGHT));
+        assertEquals(List.of(passenger), sample.findByType(StationType.PASSENGER));
+        assertEquals(List.of(marshalling), sample.findByType(StationType.MARSHALLING));
+    }
+
+    @Test
+    @DisplayName("findByType возвращает пустой список для непустого справочника без станций нужного типа")
+    void findByTypeReturnsEmptyListForMissingTypeInNonEmptyRegistry() {
+        StationRegistry sample = new StationRegistry(List.of(
+                new Station("Пассажирская", Line.GOMEL_ZHLOBIN, StationType.PASSENGER, 0),
+                new Station("Промежуточная", Line.GOMEL_BAKHMACH, StationType.INTERMEDIATE, 15)));
+
+        assertEquals(List.of(), sample.findByType(StationType.FREIGHT));
+        assertEquals(List.of(), sample.findByType(StationType.DIVISIONAL));
+    }
+
+    @Test
+    @DisplayName("findByType возвращает единственную подходящую станцию справочника")
+    void findByTypeReturnsSingleMatchingStation() {
+        Station only = new Station("Узловая", Line.GOMEL_BRYANSK, StationType.DIVISIONAL, 50);
+        StationRegistry sample = new StationRegistry(List.of(
+                new Station("Пассажирская", Line.GOMEL_ZHLOBIN, StationType.PASSENGER, 0),
+                only));
+
+        assertEquals(List.of(only), sample.findByType(StationType.DIVISIONAL));
+    }
+
+    @Test
+    @DisplayName("findByType при null выбрасывает IllegalArgumentException с сообщением")
+    void findByTypeRejectsNullWithMessage() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> registry.findByType(null));
+
+        assertNotNull(exception.getMessage());
+        assertTrue(exception.getMessage().contains("Тип"));
+    }
 }
