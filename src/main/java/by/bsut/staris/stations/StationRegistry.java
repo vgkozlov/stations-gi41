@@ -23,7 +23,13 @@ public final class StationRegistry {
                 new Station("Уза", Line.GOMEL_ZHLOBIN, StationType.INTERMEDIATE, 23),
                 new Station("Словечно", Line.GOMEL_KALINKOVICHI, StationType.INTERMEDIATE, 194),
                 new Station("Гомель-Сортировочный", Line.GOMEL_ZHLOBIN, StationType.MARSHALLING, 6),
-                new Station("Светлогорск-на-Березине", Line.ZHLOBIN_KALINKOVICHI, StationType.INTERMEDIATE, 124)
+                new Station("Светлогорск-на-Березине", Line.ZHLOBIN_KALINKOVICHI, StationType.INTERMEDIATE, 124),
+                new Station("Буда-Кошелёвская", Line.GOMEL_ZHLOBIN, StationType.INTERMEDIATE, 45),
+                new Station("Носовичи", Line.GOMEL_BAKHMACH, StationType.INTERMEDIATE, 26),
+                new Station("Хойники", Line.VASILEVICHI_KHOYNIKI, StationType.INTERMEDIATE, 130),
+                new Station("Мозырь", Line.GOMEL_KALINKOVICHI, StationType.DIVISIONAL, 148),
+                new Station("Жлобин", Line.GOMEL_ZHLOBIN, StationType.DIVISIONAL, 86),
+new Station("Добруш", Line.GOMEL_BRYANSK, StationType.INTERMEDIATE, 25)
                 // новые станции добавляются в конец списка
         );
     }
@@ -139,19 +145,33 @@ public final class StationRegistry {
     }
 
     /**
-     * Возвращает станции заданного типа в порядке справочника.
+     * Возвращает станции, расположенные на расстоянии не более maxKm
+     * километров от Гомеля.
      *
-     * @param type тип станции
-     * @return станции этого типа; пустой список, если таких станций нет
+     * @throws IllegalArgumentException если maxKm отрицательный
+     */
+    public List<Station> withinRadius(int maxKm) {
+        if (maxKm < 0) {
+            throw new IllegalArgumentException("Радиус не может быть отрицательным");
+        }
+
+        return stations.stream()
+                .filter(station -> station.distanceFromGomelKm() <= maxKm)
+                .toList();
+    }
+    /**
+     * Возвращает станции заданного типа.
+     *
      * @throws IllegalArgumentException если {@code type} равен {@code null}
      */
     public List<Station> findByType(StationType type) {
         if (type == null) {
-            throw new IllegalArgumentException("Тип станции не задан");
+            throw new IllegalArgumentException("Тип не задан");
         }
         return stations.stream()
                 .filter(station -> station.type() == type)
                 .toList();
     }
+
     // новые методы добавляются в конец класса
 }

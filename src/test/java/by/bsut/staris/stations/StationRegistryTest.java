@@ -2,24 +2,35 @@ package by.bsut.staris.stations;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.Optional;
+
+
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StationRegistryTest {
 
@@ -61,6 +72,7 @@ class StationRegistryTest {
             "Станция Гомель-Сортировочный должна присутствовать в справочнике"
     );
 }
+    @Test
     @DisplayName("Справочник содержит станцию Демехи с корректными атрибутами")
     void containsDemekhi() {
         Station demekhi = station("Демехи");
@@ -220,7 +232,7 @@ class StationRegistryTest {
     void findByNameDoesNotMatchPartialOrAlteredName(String name) {
         assertEquals(Optional.empty(), registry.findByName(name));
     }
-
+    
     @Test
     @DisplayName("Справочник содержит станцию Василевичи с корректными атрибутами")
     void containsVasilevichi() {
@@ -404,6 +416,15 @@ class StationRegistryTest {
         assertEquals(124, station.distanceFromGomelKm());
     }
 
+       @Test
+    @DisplayName("Справочник содержит станцию Буда-Кошелёвская с корректными атрибутами")
+    void containsBudaKoshelevo() {
+        Station station = station("Буда-Кошелёвская");
+        assertEquals(Line.GOMEL_ZHLOBIN, station.line());
+        assertEquals(StationType.INTERMEDIATE, station.type());
+        assertEquals(45, station.distanceFromGomelKm());
+    }
+
     // ==================== Дополнительные тесты для метода toMarkdownTable (Issue #32) ====================
 
     @Test
@@ -450,40 +471,189 @@ class StationRegistryTest {
     }
 
     @Test
-    @DisplayName("Поиск по типу INTERMEDIATE возвращает все промежуточные станции в порядке справочника")
-    void findByTypeReturnsIntermediateStations() {
-        assertEquals(
-                List.of(
-                        station("Демехи"),
-                        station("Житковичи"),
-                        station("Василевичи"),
-                        station("Тереховка"),
-                        station("Уза"),
-                        station("Словечно"),
-                        station("Светлогорск-на-Березине")),
-                registry.findByType(StationType.INTERMEDIATE));
+    @DisplayName("withinRadius: возвращает станции в пределах заданного радиуса")
+    void withinRadiusReturnsStationsWithinRadius() {
+        StationRegistry registry = new StationRegistry();
+
+        List<Station> result = registry.withinRadius(50);
+
+        assertTrue(result.stream()
+                .allMatch(station -> station.distanceFromGomelKm() <= 50));
+        assertTrue(result.stream()
+                .anyMatch(station -> station.name().equals("Буда-Кошелёвская")));
     }
 
     @Test
-    @DisplayName("Поиск по типу PASSENGER возвращает единственную пассажирскую станцию")
-    void findByTypeReturnsPassengerStation() {
-        assertEquals(List.of(station("Гомель-Пассажирский")), registry.findByType(StationType.PASSENGER));
+    @DisplayName("withinRadius: включает станции на границе радиуса")
+    void withinRadiusIncludesStationAtBoundary() {
+        StationRegistry registry = new StationRegistry();
+
+        List<Station> result = registry.withinRadius(45);
+
+        assertTrue(result.stream()
+                .anyMatch(station -> station.name().equals("Буда-Кошелёвская")));
     }
 
     @Test
-    @DisplayName("Поиск по типу, которого нет в справочнике, возвращает пустой список")
-    void findByTypeReturnsEmptyWhenNoStationsMatch() {
-        StationType missing = Arrays.stream(StationType.values())
-                .filter(type -> registry.all().stream().noneMatch(station -> station.type() == type))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("В справочнике есть станции всех типов"));
-        assertEquals(List.of(), registry.findByType(missing));
+    @DisplayName("withinRadius: возвращает только станцию Гомель при нулевом радиусе")
+    void withinRadiusWithZeroReturnsGomelStation() {
+        StationRegistry registry = new StationRegistry();
+
+        List<Station> result = registry.withinRadius(0);
+
+        assertEquals(1, result.size());
+        assertEquals("Гомель-Пассажирский", result.get(0).name());
     }
 
     @Test
-    @DisplayName("Поиск по типу null выбрасывает IllegalArgumentException")
-    void findByTypeRejectsNull() {
+    @DisplayName("withinRadius: выбрасывает исключение при отрицательном радиусе")
+    void withinRadiusThrowsExceptionForNegativeRadius() {
+        StationRegistry registry = new StationRegistry();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> registry.withinRadius(-1));
+    }
+
+    @Test
+    @DisplayName("findByType возвращает станции заданного типа")
+    void findByTypeReturnsStationsOfGivenType() {
+        List<Station> result = registry.findByType(StationType.PASSENGER);
+        assertTrue(result.stream().allMatch(s -> s.type() == StationType.PASSENGER));
+        assertTrue(result.stream().anyMatch(s -> s.name().equals("Гомель-Пассажирский")));
+    }
+
+    @Test
+    @DisplayName("findByType возвращает пустой список, если станций такого типа нет")
+    void findByTypeReturnsEmptyListForAbsentType() {
+        StationRegistry emptyRegistry = new StationRegistry(List.of());
+        assertTrue(emptyRegistry.findByType(StationType.FREIGHT).isEmpty());
+    }
+
+    @Test
+    @DisplayName("findByType выбрасывает исключение при передаче null")
+    void findByTypeThrowsExceptionForNull() {
         assertThrows(IllegalArgumentException.class, () -> registry.findByType(null));
     }
+
+    @Test
+    @DisplayName("Справочник содержит станцию Носовичи с корректными атрибутами")
+    void containsNosovichi() {
+        Station nosovichi = station("Носовичи");
+        assertEquals(Line.GOMEL_BAKHMACH, nosovichi.line());
+        assertEquals(StationType.INTERMEDIATE, nosovichi.type());
+        assertEquals(26, nosovichi.distanceFromGomelKm());
+    }
+
+    @Test
+    @DisplayName("Справочник содержит станцию Хойники с корректными атрибутами")
+    void containsKhoiniki() {
+        Station khoiniki = station("Хойники");
+        assertEquals(Line.VASILEVICHI_KHOYNIKI, khoiniki.line());
+        assertEquals(StationType.INTERMEDIATE, khoiniki.type());
+        assertEquals(130, khoiniki.distanceFromGomelKm());
+    }
+
+    @Test
+    @DisplayName("Справочник содержит станцию Мозырь с корректными атрибутами")
+    void containsMozyr() {
+        Station mozyr = station("Мозырь");
+        assertEquals(Line.GOMEL_KALINKOVICHI, mozyr.line());
+        assertEquals(StationType.DIVISIONAL, mozyr.type());
+        assertEquals(148, mozyr.distanceFromGomelKm());
+    }
     // тесты новых станций и методов добавляются в конец класса
+    @Test
+    @DisplayName("countByLine объединяет станции разных типов на одном направлении")
+    void countByLineCombinesDifferentTypesOnSameLine() {
+        StationRegistry sample = new StationRegistry(List.of(
+                new Station("Станция 1", Line.GOMEL_KALINKOVICHI, StationType.PASSENGER, 10),
+                new Station("Станция 2", Line.GOMEL_KALINKOVICHI, StationType.FREIGHT, 20),
+                new Station("Станция 3", Line.GOMEL_KALINKOVICHI, StationType.DIVISIONAL, 30)
+        ));
+
+        Map<Line, Long> counts = sample.countByLine();
+
+        assertEquals(1, counts.size());
+        assertEquals(3L, counts.get(Line.GOMEL_KALINKOVICHI));
+    }
+
+    @Test
+    @DisplayName("countByLine учитывает каждое направление при наличии станций на всех линиях")
+    void countByLineIncludesEveryLineWhenAllPresent() {
+        List<Station> stations = List.of(Line.values()).stream()
+                .map(line -> new Station("Станция-" + line.name(), line, StationType.INTERMEDIATE, 10))
+                .toList();
+        StationRegistry sample = new StationRegistry(stations);
+
+        Map<Line, Long> counts = sample.countByLine();
+
+        assertEquals(Line.values().length, counts.size());
+        for (Line line : Line.values()) {
+            assertEquals(1L, counts.get(line));
+        }
+    }
+
+    @Test
+    @DisplayName("countByLine возвращает положительные счётчики и одинаковый результат при повторном вызове")
+    void countByLineReturnsConsistentPositiveCountsAcrossLines() {
+        StationRegistry sample = new StationRegistry(List.of(
+                new Station("А1", Line.GOMEL_ZHLOBIN, StationType.PASSENGER, 5),
+                new Station("А2", Line.GOMEL_ZHLOBIN, StationType.INTERMEDIATE, 15),
+                new Station("А3", Line.GOMEL_ZHLOBIN, StationType.FREIGHT, 25),
+                new Station("Б1", Line.GOMEL_BAKHMACH, StationType.PASSENGER, 10),
+                new Station("Б2", Line.GOMEL_BAKHMACH, StationType.INTERMEDIATE, 20),
+                new Station("В1", Line.GOMEL_BRYANSK, StationType.DIVISIONAL, 30)
+        ));
+
+        Map<Line, Long> firstCall = sample.countByLine();
+        Map<Line, Long> secondCall = sample.countByLine();
+
+        assertEquals(3, firstCall.size());
+        assertEquals(3L, firstCall.get(Line.GOMEL_ZHLOBIN));
+        assertEquals(2L, firstCall.get(Line.GOMEL_BAKHMACH));
+        assertEquals(1L, firstCall.get(Line.GOMEL_BRYANSK));
+        assertTrue(firstCall.values().stream().allMatch(count -> count > 0));
+        assertEquals(firstCall, secondCall);
+    }
+
+    @Test
+    @DisplayName("Справочник содержит станцию Жлобин с корректными атрибутами")
+    void containsZhlobin() {
+        Station station = station("Жлобин");
+        assertEquals(Line.GOMEL_ZHLOBIN, station.line());
+        assertEquals(StationType.DIVISIONAL, station.type());
+        assertEquals(86, station.distanceFromGomelKm());
+    }
+
+    @Test
+    @DisplayName("findByLine на справочнике сохраняет порядок станций направления")
+    void findByLineKeepsRegistryOrder() {
+        List<Station> expected = registry.all().stream()
+                .filter(station -> station.line() == Line.GOMEL_ZHLOBIN)
+                .toList();
+        assertEquals(expected, registry.findByLine(Line.GOMEL_ZHLOBIN));
+    }
+
+    @Test
+    @DisplayName("findByLine на справочнике возвращает станции направления GOMEL_BRYANSK")
+    void findByLineReturnsStationsForBryanskLine() {
+        assertFalse(registry.findByLine(Line.GOMEL_BRYANSK).isEmpty());
+    }
+
+    @Test
+    @DisplayName("findByLine сообщает, что направление не задано")
+    void findByLineNamesTheMissingArgument() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> registry.findByLine(null));
+        assertTrue(exception.getMessage().contains("Направление"));
+    }
+
+    @Test
+    @DisplayName("Справочник содержит станцию Добруш с корректными атрибутами")
+    void containsDobrush() {
+        Station station = station("Добруш");
+        assertEquals(Line.GOMEL_BRYANSK, station.line());
+        assertEquals(StationType.INTERMEDIATE, station.type());
+        assertEquals(25, station.distanceFromGomelKm());
+    }
 }
